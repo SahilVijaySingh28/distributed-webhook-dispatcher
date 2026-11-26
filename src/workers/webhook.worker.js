@@ -4,8 +4,7 @@ import {
     DelayedError
 } from "bullmq";
 
-import axios from "axios";
-
+import { postWebhook } from "../services/safeHttp.js";
 import { createRedisConnection } from "../config/redis.js";
 import { QUEUE_NAME } from "../queues/webhook.queue.js";
 import { logDelivery } from "../utils/logger.js";
@@ -76,22 +75,10 @@ export const webhookWorker = new Worker(
 
         try {
 
-            response = await axios.post(
-                destinationUrl,
-                payload,
-                {
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    timeout: TIMEOUT,
-
-                    signal: AbortSignal.timeout(TIMEOUT),
-
-                    maxRedirects: 0,
-
-                    validateStatus: () => true
-                }
+            response = await postWebhook(
+            destinationUrl,
+            payload,
+            TIMEOUT
             );
 
         } catch (error) {
@@ -104,9 +91,12 @@ export const webhookWorker = new Worker(
             const shouldRetry =
                 isTimeout && attempt < maxAttempts;
 
-            const errorMessage = isTimeout
-                ? "Webhook request timed out"
-                : "Webhook request failed";
+            const errorMessage =
+                error.code === "UNSAFE_DESTINATION"
+                    ? "Unsafe destination blocked"
+                    : isTimeout
+                        ? "Webhook request timed out"
+                        : "Webhook request failed";
 
             logDelivery({
                 jobId: job.id,
