@@ -27,13 +27,11 @@ export const webhookWorker = new Worker(
             payload
         } = job.data;
 
-        // Check the destination rate limit
         const rateLimit = await checkRateLimit(
             workerConnection,
             destinationUrl
         );
 
-        // Delay the job if no token is available
         if (!rateLimit.allowed) {
 
             const delay = Math.max(
@@ -57,7 +55,6 @@ export const webhookWorker = new Worker(
             throw new DelayedError();
         }
 
-        // Actual delivery attempt starts here
         const attempt = job.attemptsMade + 1;
 
         const maxAttempts = job.opts.attempts || 1;
@@ -122,7 +119,6 @@ export const webhookWorker = new Worker(
 
         const statusCode = response.status;
 
-        // Successful delivery
         if (statusCode >= 200 && statusCode < 300) {
 
             logDelivery({
@@ -142,7 +138,6 @@ export const webhookWorker = new Worker(
             };
         }
 
-        // Retryable HTTP errors
         const isRetryable =
             statusCode === 429 ||
             (statusCode >= 500 && statusCode <= 599);
