@@ -61,11 +61,11 @@ export const webhookWorker = new Worker(
 
         const startTime = Date.now();
         console.log(JSON.stringify({
-        timestamp: new Date().toISOString(),
-        jobId: job.id,
-        eventId,
-        attempt,
-        status: "delivery_started"
+            timestamp: new Date().toISOString(),
+            jobId: job.id,
+            eventId,
+            attempt,
+            status: "delivery_started"
         }));
 
         let response;
@@ -73,9 +73,9 @@ export const webhookWorker = new Worker(
         try {
 
             response = await postWebhook(
-            destinationUrl,
-            payload,
-            TIMEOUT
+                destinationUrl,
+                payload,
+                TIMEOUT
             );
 
         } catch (error) {
